@@ -1,6 +1,6 @@
-// "I didn't touch the tag." — procedural SVG for the Golden Retriever Sofa Cushion contest.
+// Silent cartoon, procedural SVG for the Golden Retriever Sofa Cushion contest.
 // A golden retriever sits upright and serene on a gutted sofa cushion, fluff everywhere,
-// while the cushion's DO NOT REMOVE law tag hangs untouched: a technically true denial.
+// while the cushion's DO NOT REMOVE law tag hangs untouched, the only thing it spared.
 // Every shape is generated here; render.mjs rasterises the SVG to assets/entry.png.
 
 const S = 1024;
