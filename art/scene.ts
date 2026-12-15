@@ -191,8 +191,10 @@ function cushion(): string {
 }
 
 function lawTag(): string {
-  // the one thing in the room that is pristine
-  return `<g transform="rotate(-7 300 800)">
+  // the one thing in the room that is pristine, still sewn into the cushion's seam
+  return `<path d="M214,812 L244,806 L246,772 L222,770 Z" fill="${C.paper}" ${stroke(5)}/>
+  <path d="M220,780 L244,780" stroke="${INK}" stroke-width="3" stroke-dasharray="4 4"/>
+  <g transform="rotate(-7 300 800)">
     <path d="M262,772 L262,790" ${stroke(4)}/>
     <rect x="166" y="786" width="268" height="118" rx="8" fill="${C.paper}" ${stroke(6)}/>
     <text font-family="DejaVu Sans, sans-serif" font-weight="bold" text-anchor="middle" fill="${INK}">
