@@ -144,11 +144,11 @@ function room(): string {
   s += `<g transform="translate(-640 10) rotate(-4 830 150)">
     <rect x="740" y="70" width="180" height="170" rx="6" fill="#7a4a26" ${stroke(6)}/>
     <rect x="760" y="90" width="140" height="130" fill="${C.paper}" ${stroke(3)}/>
-    <path d="M808,160 L792,214 L812,202 L824,222 L830,166 Z M852,160 L868,214 L848,202 L836,222 L830,166 Z" fill="${C.blue}" ${stroke(3)}/>
-    <circle cx="830" cy="148" r="34" fill="${C.blue}" ${stroke(4)}/>
-    <circle cx="830" cy="148" r="22" fill="#f4c542" ${stroke(3)}/>
-    <text x="830" y="118" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="17" text-anchor="middle" fill="${INK}">GOOD BOY</text>
-    <text x="830" y="155" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="18" text-anchor="middle" fill="${INK}">#1</text>
+    <path d="M808,168 L796,212 L812,204 L822,216 L830,174 Z M852,168 L864,212 L848,204 L838,216 L830,174 Z" fill="${C.blue}" ${stroke(3)}/>
+    <circle cx="830" cy="158" r="31" fill="${C.blue}" ${stroke(4)}/>
+    <circle cx="830" cy="158" r="20" fill="#f4c542" ${stroke(3)}/>
+    <text x="830" y="112" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="16" text-anchor="middle" fill="${INK}">GOOD BOY</text>
+    <text x="830" y="164" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="17" text-anchor="middle" fill="${INK}">#1</text>
   </g>`;
   s += fluffClump(268, 236, 17, 4, 3);
   // top-right: a portrait of the cushion as it was this morning, plump and whole
@@ -203,10 +203,9 @@ function cushion(): string {
 
 function lawTag(): string {
   // the one thing in the room that is pristine, still sewn into the cushion's seam
-  return `<path d="M214,812 L244,806 L246,772 L222,770 Z" fill="${C.paper}" ${stroke(5)}/>
-  <path d="M220,780 L244,780" stroke="${INK}" stroke-width="3" stroke-dasharray="4 4"/>
-  <g transform="rotate(-7 300 800)">
-    <path d="M262,772 L262,790" ${stroke(4)}/>
+  return `<g transform="rotate(-7 300 800)">
+    <path d="M226,792 L256,792 L254,762 L228,760 Z" fill="${C.paper}" ${stroke(5)}/>
+    <path d="M232,772 L250,772" stroke="${INK}" stroke-width="3" stroke-dasharray="4 4"/>
     <rect x="166" y="786" width="268" height="118" rx="8" fill="${C.paper}" ${stroke(6)}/>
     <text font-family="DejaVu Sans, sans-serif" font-weight="bold" text-anchor="middle" fill="${INK}">
       <tspan x="300" y="822" font-size="24">DO NOT REMOVE</tspan>
@@ -295,15 +294,16 @@ function dogFront(): string {
   s += `<path d="M436,244 Q458,226 482,238 M542,238 Q566,226 588,244" fill="none" ${stroke(5)}/>`;
   // blush of self-satisfaction
   s += `<ellipse cx="444" cy="330" rx="16" ry="8" fill="${C.cushion}" opacity="0.35"/><ellipse cx="582" cy="330" rx="16" ry="8" fill="${C.cushion}" opacity="0.35"/>`;
+  // a strand caught on the smirking lip, moving with the head
+  s += fluffClump(566, 358, 12, 3, 3);
   s += `</g>`;
   // red collar with a little tag of its own
   s += `<path d="M444,414 Q512,446 580,414" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>`;
   s += `<path d="M444,414 Q512,446 580,414" fill="none" stroke="${C.red}" stroke-width="16" stroke-linecap="round"/>`;
   s += `<circle cx="512" cy="448" r="14" fill="#f4c542" ${stroke(4)}/>`;
-  // the evidence: fluff on the nose, on the head, and a strand caught on the lip
+  // the evidence: fluff on the nose and on the head
   s += fluffClump(520, 296, 15, 4, 3);
   s += fluffClump(500, 196, 22, 5, 4);
-  s += fluffClump(566, 392, 12, 3, 3);
   return s;
 }
 
