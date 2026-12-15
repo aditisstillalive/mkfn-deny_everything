@@ -67,20 +67,67 @@ function fluffClump(cx: number, cy: number, r: number, puffs = 5, line = 4): str
   return `<g>${outline}${fill}${shade}</g>`;
 }
 
-function fluffField(): string {
-  const out: string[] = [];
-  // floor drift: a dune of fluff along the sofa front, thinning outwards
-  for (let i = 0; i < 34; i++) {
-    const x = between(40, 990), edge = Math.abs(x - 512) / 512;
-    out.push(fluffClump(x, between(880, 1000), between(22, 46) * (1.15 - edge * 0.5), 5, 4));
+/** A fluff bank: many puffs along a spine, all outlines drawn first so the mass merges into one
+ *  soft silhouette, then wisp curls and shading on top. spine = [x, y, puff radius] samples. */
+function fluffBank(spine: [number, number, number][], density = 4, line = 4): string {
+  const ps: [number, number, number][] = [];
+  for (const [x, y, r] of spine) {
+    for (let i = 0; i < density; i++) {
+      ps.push([x + between(-r, r) * 0.9, y + between(-r, r) * 0.45, r * between(0.5, 0.85)]);
+    }
   }
-  // drift on the seat around the dog
-  const seat: P[] = [[205, 640], [250, 628], [770, 630], [820, 645], [290, 650], [735, 655], [180, 690], [845, 690]];
-  for (const [x, y] of seat) out.push(fluffClump(x + between(-8, 8), y + between(-6, 6), between(26, 36), 6, 4));
-  // floating bits, still drifting down
-  const air: P[] = [[150, 300], [880, 260], [770, 140], [610, 70], [95, 470], [930, 470], [700, 470], [300, 500], [860, 560], [180, 560]];
-  for (const [x, y] of air) out.push(fluffClump(x, y, between(9, 15), 3, 3));
-  return out.join("");
+  const outline = ps.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${C.fluff}" ${stroke(line)}/>`).join("");
+  const fill = ps.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r - line / 2)}" fill="${C.fluff}"/>`).join("");
+  // undersides in shade, and little curls of loose fibre
+  let detail = "";
+  for (const [x, y, r] of ps) {
+    if (rnd() < 0.2) detail += `<path d="M${f(x - r * 0.55)},${f(y + r * 0.4)} q${f(r * 0.55)},${f(r * 0.3)} ${f(r * 1.1)},0" fill="none" stroke="${C.fluffShade}" stroke-width="${f(Math.max(2.5, r * 0.16))}" stroke-linecap="round"/>`;
+    if (rnd() < 0.08) detail += `<path d="M${f(x - r * 0.3)},${f(y - r * 0.1)} q${f(r * 0.2)},${f(-r * 0.35)} ${f(r * 0.4)},0 t${f(r * 0.35)},${f(r * 0.05)}" fill="none" stroke="#cfc3ae" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  return `<g>${outline}${fill}${detail}</g>`;
+}
+
+/** Spine samples along a polyline, radius interpolated between its ends. */
+function spineAlong(pts: P[], r0: number, r1: number, step = 26): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  let total = 0;
+  const seg = pts.slice(1).map((p, i) => { const l = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]); total += l; return l; });
+  let run = 0;
+  seg.forEach((l, i) => {
+    for (let t = 0; t < l; t += step) {
+      const k = (run + t) / total;
+      out.push([pts[i][0] + ((pts[i + 1][0] - pts[i][0]) * t) / l, pts[i][1] + ((pts[i + 1][1] - pts[i][1]) * t) / l, r0 + (r1 - r0) * k]);
+    }
+    run += l;
+  });
+  return out;
+}
+
+/** Fluff behind the dog: the seat drift it has settled into. */
+function seatDrift(): string {
+  return fluffBank(spineAlong([[200, 660], [330, 640], [512, 650], [700, 640], [830, 660]], 44, 44, 30), 4);
+}
+
+/** Fluff in front of the dog's haunches: the dog sits *in* it; plus the waterfall from the seam. */
+function frontDrift(): string {
+  // a few clumps nestled round the haunches, leaving the empty cover on show
+  let s = fluffBank([[300, 728, 30], [354, 748, 22], [660, 750, 24]], 4);
+  // the waterfall: bursting out of the seam and pouring over the seat edge to the floor
+  s += fluffBank(spineAlong([[760, 786], [776, 830], [770, 884]], 30, 46, 16), 3);
+  return s;
+}
+
+function floorDrift(): string {
+  let s = fluffBank(spineAlong([[30, 965], [200, 940], [420, 950], [600, 935], [800, 925], [1000, 955]], 44, 52, 34), 3);
+  for (const [x, y, r] of [[90, 885, 20], [380, 890, 16], [930, 880, 22], [560, 885, 14]] as [number, number, number][]) s += fluffClump(x, y, r, 5, 3);
+  return s;
+}
+
+/** Bits still drifting down through the air, with little motion ticks. */
+function airborne(): string {
+  const air: [number, number, number][] = [[150, 300, 13], [880, 300, 15], [700, 150, 11], [620, 60, 9], [96, 440, 12], [940, 420, 13], [700, 480, 10], [300, 520, 11], [880, 580, 12], [600, 230, 8], [420, 70, 9]];
+  return air.map(([x, y, r]) => fluffClump(x, y, r, 3, 3) +
+    `<path d="M${x - r - 8},${y - r - 4} q-6,-8 0,-16 M${x + r + 6},${y - r} q6,-8 0,-16" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>`).join("");
 }
 
 // ---------- room ----------
@@ -127,14 +174,19 @@ function sofa(): string {
 // ---------- the cushion and its tag ----------
 function cushion(): string {
   // the gutted cover, flattened under the dog, seam burst open along the front
-  const cover = smooth([[230, 668], [512, 650], [800, 668], [812, 720], [790, 772], [512, 790], [236, 772], [214, 720]]);
+  // limp and lumpy now that it is empty
+  const cover = smooth([[222, 676], [360, 690], [512, 672], [660, 692], [806, 674], [822, 730], [800, 790], [640, 800], [512, 786], [380, 802], [230, 790], [206, 730]]);
   let s = `<path d="${cover}" fill="${C.cushion}" ${stroke(8)}/>`;
-  s += `<path d="M250,700 Q512,684 774,700" fill="none" stroke="${C.cushionDark}" stroke-width="8" stroke-linecap="round"/>`;
-  // jagged torn seam with fluff erupting from it
-  let tear = "M600,742";
-  for (let x = 610; x <= 780; x += 17) tear += ` L${x},${x % 34 === 0 ? 730 : 756}`;
-  s += `<path d="${tear} L770,774 L610,774 Z" fill="${C.cushionDark}" ${stroke(5)}/>`;
-  for (const [x, y, r] of [[640, 752, 30], [690, 744, 36], [742, 752, 30], [705, 712, 26]] as [number, number, number][]) s += fluffClump(x, y, r, 6, 4);
+  // slack wrinkles
+  for (const d of ["M250,712 q40,-14 80,4", "M290,760 q36,12 70,-6", "M420,770 q30,-16 64,2", "M600,770 q30,10 52,-8"]) s += `<path d="${d}" fill="none" stroke="${C.cushionDark}" stroke-width="6" stroke-linecap="round"/>`;
+  // piping along the top edge, snapped
+  s += `<path d="M232,684 Q360,700 470,684" fill="none" stroke="${C.cushionDark}" stroke-width="9" stroke-linecap="round"/>`;
+  // the burst seam: a jagged dark mouth along the front right
+  let tear = "M640,768";
+  for (let x = 652; x <= 800; x += 14) tear += ` L${x},${(x / 14) % 2 < 1 ? 756 : 782}`;
+  s += `<path d="${tear} L790,800 Q720,812 648,796 Z" fill="#5a1f19" ${stroke(5)}/>`;
+  // loose threads dangling from the tear
+  s += `<path d="M660,796 q-6,20 4,34 M700,804 q8,18 -2,30" fill="none" stroke="${C.cushionDark}" stroke-width="3" stroke-linecap="round"/>`;
   return s;
 }
 
@@ -152,32 +204,71 @@ function lawTag(): string {
 }
 
 // ---------- the dog ----------
-function dog(): string {
+/** Points along a→b with alternating outward bumps: smoothed, they read as feathered fur. */
+function fringe(a: P, b: P, n: number, depth: number): P[] {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), nx = dy / len, ny = -dx / len;
+  const pts: P[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, k = i % 2 === 1 ? depth * between(0.7, 1.2) : 0;
+    pts.push([a[0] + dx * t + nx * k, a[1] + dy * t + ny * k]);
+  }
+  return pts;
+}
+
+/** Short curved fur strokes scattered inside a region, for golden-retriever texture. */
+function furStrokes(cx: number, cy: number, rx: number, ry: number, n: number, colour: string): string {
   let s = "";
-  // tail plume swept to the right, with a tuft of evidence stuck in it
-  s += `<path d="${smooth([[640, 720], [720, 690], [790, 610], [820, 540], [840, 560], [826, 640], [760, 730], [670, 760]])}" fill="${C.gold}" ${stroke(7)}/>`;
-  s += `<path d="M780,600 Q770,650 720,700" fill="none" stroke="${C.goldDark}" stroke-width="6" stroke-linecap="round"/>`;
-  s += fluffClump(818, 572, 18, 4, 3);
+  for (let i = 0; i < n; i++) {
+    const x = cx + between(-rx, rx), y = cy + between(-ry, ry);
+    s += `<path d="M${f(x)},${f(y)} q${f(between(4, 9))},${f(between(8, 14))} ${f(between(0, 5))},${f(between(18, 26))}" fill="none" stroke="${colour}" stroke-width="3.5" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+
+/** The parts of the dog that sit behind the fluff it has settled into. */
+function dogBack(): string {
+  let s = "";
   // haunches
-  for (const x of [400, 624]) s += `<path d="${furBlob(x, 705, 108, 70, 9, 0.06)}" fill="${C.gold}" ${stroke(7)}/>`;
-  // body / chest, puffed out with pride
-  s += `<path d="${smooth([[452, 420], [572, 420], [640, 520], [664, 650], [620, 740], [512, 752], [404, 740], [360, 650], [384, 520]])}" fill="${C.gold}" ${stroke(8)}/>`;
-  // cream chest bib, feathered
-  s += `<path d="${furBlob(512, 545, 92, 118, 11, 0.1)}" fill="${C.cream}" ${stroke(5)}/>`;
-  // front legs with feathering and big paws planted on the evidence
-  for (const x of [470, 554]) {
-    s += `<path d="M${x - 26},590 L${x - 24},752 L${x + 24},752 L${x + 26},590 Z" fill="${C.gold}" ${stroke(7)}/>`;
-    s += `<path d="M${x - 24},640 q-10,22 0,48" fill="none" stroke="${C.goldDark}" stroke-width="5" stroke-linecap="round"/>`;
-    s += `<ellipse cx="${x}" cy="760" rx="40" ry="22" fill="${C.gold}" ${stroke(7)}/>`;
-    s += `<path d="M${x - 12},752 v16 M${x + 12},752 v16" ${stroke(4)}/>`;
+  for (const x of [398, 626]) s += `<path d="${furBlob(x, 700, 108, 72, 10, 0.07)}" fill="${C.gold}" ${stroke(7)}/>`;
+  s += furStrokes(330, 690, 30, 20, 3, C.goldDark) + furStrokes(694, 690, 30, 20, 3, C.goldDark);
+  // body, chest puffed out with pride
+  s += `<path d="${smooth([[452, 418], [572, 418], [642, 520], [668, 650], [622, 744], [512, 756], [402, 744], [356, 650], [382, 520]])}" fill="${C.gold}" ${stroke(8)}/>`;
+  s += furStrokes(410, 560, 18, 60, 4, C.goldDark) + furStrokes(614, 560, 18, 60, 4, C.goldDark);
+  // the golden ruff: a feathered cream bib flowing from the chin down the chest
+  const ruff: P[] = [[440, 430], [584, 430], ...fringe([600, 470], [560, 680], 9, 14), [512, 712], ...fringe([464, 680], [424, 470], 9, 14)];
+  s += `<path d="${smooth(ruff)}" fill="${C.cream}" ${stroke(5)}/>`;
+  for (let y = 480; y < 670; y += 38) s += `<path d="M${490 + (y % 3) * 6},${y} q10,12 4,26 M${534 - (y % 3) * 6},${y + 16} q-10,12 -4,26" fill="none" stroke="#e7c27a" stroke-width="4" stroke-linecap="round"/>`;
+  return s;
+}
+
+/** Front legs, tail, head, collar and the evidence: drawn over the fluff. */
+function dogFront(): string {
+  let s = "";
+  // plume tail laid across the cushion, still wagging, a tuft of evidence caught in it
+  const tail: P[] = [[630, 700], [700, 676], [776, 664], [838, 676], ...fringe([846, 700], [700, 734], 9, 15), [632, 736]];
+  s += `<path d="${smooth(tail)}" fill="${C.gold}" ${stroke(7)}/>`;
+  s += `<path d="M660,712 Q740,694 820,690" fill="none" stroke="${C.goldDark}" stroke-width="5" stroke-linecap="round"/>`;
+  s += `<path d="M862,650 q12,-8 8,-22 M872,690 q16,0 20,-14" fill="none" ${stroke(4)}/>`;
+  s += fluffClump(812, 680, 17, 4, 3);
+  // front legs, tapering, feathered at the back, big paws planted on the evidence
+  for (const [x, side] of [[468, -1], [556, 1]] as [number, number][]) {
+    s += `<path d="M${x - 28},590 L${x + 28},590 L${x + 24},742 L${x - 24},742 Z" fill="${C.gold}" ${stroke(7)}/>`;
+    s += `<path d="M${x - 6 * side},620 q${-6 * side},30 0,60" fill="none" stroke="${C.goldDark}" stroke-width="4" stroke-linecap="round"/>`;
+    s += `<ellipse cx="${x}" cy="752" rx="42" ry="22" fill="${C.gold}" ${stroke(7)}/>`;
+    s += `<path d="M${x - 14},744 v16 M${x},742 v18 M${x + 14},744 v16" ${stroke(4)}/>`;
   }
   // head group: chin up, tilted, utterly serene
   s += `<g transform="rotate(-8 512 330)">`;
-  // ears hang long and wavy behind the head
-  s += `<path d="${smooth([[418, 262], [372, 300], [354, 380], [368, 450], [404, 452], [430, 380], [446, 300]])}" fill="${C.goldDark}" ${stroke(7)}/>`;
-  s += `<path d="${smooth([[606, 262], [652, 300], [670, 380], [656, 450], [620, 452], [594, 380], [578, 300]])}" fill="${C.goldDark}" ${stroke(7)}/>`;
-  // skull
-  s += `<path d="${smooth([[512, 196], [592, 218], [624, 290], [608, 370], [512, 404], [416, 370], [400, 290], [432, 218]])}" fill="${C.gold}" ${stroke(8)}/>`;
+  // long ears with wavy feathered fringes, hanging behind the cheeks
+  const earL: P[] = [[426, 250], [384, 278], [360, 340], ...fringe([352, 400], [420, 452], 7, -14), [436, 380], [446, 300]];
+  const earR: P[] = [[598, 250], [640, 278], [664, 340], ...fringe([672, 400], [604, 452], 7, 14), [588, 380], [578, 300]];
+  s += `<path d="${smooth(earL)}" fill="${C.goldDark}" ${stroke(7)}/>`;
+  s += `<path d="${smooth(earR)}" fill="${C.goldDark}" ${stroke(7)}/>`;
+  s += `<path d="M392,320 q-10,40 4,90 M632,320 q10,40 -4,90" fill="none" stroke="#a86a1c" stroke-width="4" stroke-linecap="round"/>`;
+  // skull with a tufty crown and fluffy cheeks
+  const skull: P[] = [...fringe([440, 214], [584, 214], 6, 10), [604, 240], [622, 292], ...fringe([618, 330], [560, 396], 5, 9), [512, 404], ...fringe([464, 396], [406, 330], 5, 9), [402, 292], [420, 240]];
+  s += `<path d="${smooth(skull)}" fill="${C.gold}" ${stroke(8)}/>`;
+  s += furStrokes(512, 236, 50, 6, 4, C.goldDark);
   // muzzle, lifted
   s += `<path d="${smooth([[512, 300], [572, 322], [580, 372], [540, 408], [484, 408], [444, 372], [452, 322]])}" fill="${C.cream}" ${stroke(6)}/>`;
   // nose, high and proud
@@ -191,6 +282,8 @@ function dog(): string {
   s += `<path d="M436,244 Q458,226 482,238 M542,238 Q566,226 588,244" fill="none" ${stroke(5)}/>`;
   // blush of self-satisfaction
   s += `<ellipse cx="444" cy="330" rx="16" ry="8" fill="${C.cushion}" opacity="0.35"/><ellipse cx="582" cy="330" rx="16" ry="8" fill="${C.cushion}" opacity="0.35"/>`;
+  // one bead of sweat: the calm is a performance
+  s += `<path d="M640,226 q16,24 0,36 q-16,-12 0,-36 Z" fill="#9fd3e6" ${stroke(4)}/>`;
   s += `</g>`;
   // red collar with a little tag of its own
   s += `<path d="M444,414 Q512,446 580,414" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>`;
@@ -221,8 +314,12 @@ export function buildScene(): string {
 ${room()}
 ${sofa()}
 ${cushion()}
-${dog()}
-${fluffField()}
+${seatDrift()}
+${dogBack()}
+${frontDrift()}
+${dogFront()}
+${floorDrift()}
+${airborne()}
 ${lawTag()}
 ${bubble()}
 </svg>`;
