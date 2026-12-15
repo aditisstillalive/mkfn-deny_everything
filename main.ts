@@ -1,5 +1,5 @@
 // Entry for make.fun "Deny Everything: The Golden Retriever Sofa Cushion Contest".
-// The cartoon "I didn't touch the tag." is drawn procedurally by art/scene.ts and rendered to
+// The silent cartoon (proud retriever, gutted cushion, untouched law tag) is drawn by art/scene.ts and rendered to
 // assets/entry.png during development; this program checks that picture against the gate
 // (whole PNG, at most 1 MiB, at most 1024x1024) and writes it to /output/entry.png.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
