@@ -125,7 +125,9 @@ function floorDrift(): string {
 
 /** Bits still drifting down through the air, with little motion ticks. */
 function airborne(): string {
-  const air: [number, number, number][] = [[150, 300, 13], [880, 300, 15], [700, 150, 11], [620, 60, 9], [96, 440, 12], [940, 420, 13], [700, 480, 10], [300, 520, 11], [880, 580, 12], [600, 230, 8], [420, 70, 9]];
+  const air: [number, number, number][] = [[150, 330, 13], [880, 300, 15], [700, 150, 11], [620, 60, 9], [96, 440, 12], [940, 420, 13], [700, 480, 10], [300, 520, 11], [880, 580, 12], [600, 230, 8], [420, 70, 9],
+    // still floating up from the blast, filling the sky over the sofa
+    [380, 160, 14], [300, 300, 11], [470, 120, 10], [360, 400, 9], [60, 260, 10], [230, 400, 12], [660, 330, 10], [560, 150, 9]];
   return air.map(([x, y, r]) => fluffClump(x, y, r, 3, 3) +
     `<path d="M${x - r - 8},${y - r - 4} q-6,-8 0,-16 M${x + r + 6},${y - r} q6,-8 0,-16" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>`).join("");
 }
@@ -138,8 +140,8 @@ function room(): string {
   s += `<rect x="0" y="850" width="${S}" height="${S - 850}" fill="${C.floor}"/>`;
   for (let y = 880; y < S; y += 46) s += `<path d="M0,${y} H${S}" ${stroke(3)} opacity="0.35"/>`;
   s += `<path d="M0,850 H${S}" ${stroke(6)}/>`;
-  // framed GOOD BOY rosette, the ironic wall detail
-  s += `<g transform="rotate(4 830 150)">
+  // framed GOOD BOY rosette, the ironic wall detail, hung top-left
+  s += `<g transform="translate(-640 10) rotate(-4 830 150)">
     <rect x="740" y="70" width="180" height="170" rx="6" fill="#7a4a26" ${stroke(6)}/>
     <rect x="760" y="90" width="140" height="130" fill="${C.paper}" ${stroke(3)}/>
     <path d="M808,160 L792,214 L812,202 L824,222 L830,166 Z M852,160 L868,214 L848,202 L836,222 L830,166 Z" fill="${C.blue}" ${stroke(3)}/>
@@ -148,7 +150,16 @@ function room(): string {
     <text x="830" y="118" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="17" text-anchor="middle" fill="${INK}">GOOD BOY</text>
     <text x="830" y="155" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="18" text-anchor="middle" fill="${INK}">#1</text>
   </g>`;
-  s += fluffClump(905, 228, 17, 4, 3);
+  s += fluffClump(268, 236, 17, 4, 3);
+  // top-right: a portrait of the cushion as it was this morning, plump and whole
+  s += `<g transform="rotate(5 830 150)">
+    <rect x="730" y="66" width="200" height="164" rx="6" fill="#7a4a26" ${stroke(6)}/>
+    <rect x="750" y="86" width="160" height="124" fill="#dff0ee" ${stroke(3)}/>
+    <path d="${smooth([[770, 128], [830, 112], [890, 128], [896, 168], [890, 196], [830, 186], [770, 196], [764, 168]])}" fill="${C.cushion}" ${stroke(5)}/>
+    <path d="M772,130 Q830,148 888,130" fill="none" stroke="${C.cushionDark}" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="830" cy="158" r="6" fill="${C.cushionDark}" ${stroke(3)}/>
+    <path d="M780,104 l6,-8 l6,8 l-6,8 Z M884,102 l5,-7 l5,7 l-5,7 Z" fill="#f4c542" ${stroke(2)}/>
+  </g>`;
   return s;
 }
 
@@ -260,7 +271,7 @@ function dogFront(): string {
     s += `<path d="M${x - 14},744 v16 M${x},742 v18 M${x + 14},744 v16" ${stroke(4)}/>`;
   }
   // head group: chin up, tilted, utterly serene
-  s += `<g transform="rotate(-8 512 330)">`;
+  s += `<g transform="rotate(-11 512 330) translate(0 -8)">`;
   // long ears with wavy feathered fringes, hanging behind the cheeks
   const earL: P[] = [[426, 250], [384, 278], [360, 340], ...fringe([352, 400], [420, 452], 7, -14), [436, 380], [446, 300]];
   const earR: P[] = [[598, 250], [640, 278], [664, 340], ...fringe([672, 400], [604, 452], 7, 14), [588, 380], [578, 300]];
@@ -284,8 +295,6 @@ function dogFront(): string {
   s += `<path d="M436,244 Q458,226 482,238 M542,238 Q566,226 588,244" fill="none" ${stroke(5)}/>`;
   // blush of self-satisfaction
   s += `<ellipse cx="444" cy="330" rx="16" ry="8" fill="${C.cushion}" opacity="0.35"/><ellipse cx="582" cy="330" rx="16" ry="8" fill="${C.cushion}" opacity="0.35"/>`;
-  // one bead of sweat: the calm is a performance
-  s += `<path d="M640,226 q16,24 0,36 q-16,-12 0,-36 Z" fill="#9fd3e6" ${stroke(4)}/>`;
   s += `</g>`;
   // red collar with a little tag of its own
   s += `<path d="M444,414 Q512,446 580,414" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>`;
@@ -298,18 +307,8 @@ function dogFront(): string {
   return s;
 }
 
-// ---------- speech bubble ----------
-function bubble(): string {
-  return `<g>
-    <path d="M300,226 L430,310 L360,218 Z" fill="${C.paper}" ${stroke(6)}/>
-    <ellipse cx="250" cy="150" rx="210" ry="98" fill="${C.paper}" ${stroke(7)}/>
-    <path d="M318,224 L410,286" stroke="${C.paper}" stroke-width="10"/>
-    <text font-family="DejaVu Sans, sans-serif" font-weight="bold" text-anchor="middle" fill="${INK}">
-      <tspan x="250" y="140" font-size="44">I didn't touch</tspan>
-      <tspan x="250" y="192" font-size="44">the tag.</tspan>
-    </text>
-  </g>`;
-}
+// The whole dog drawn a size up from where its paws rest: chest out, filling the frame with pride.
+const PROUD = "translate(512 760) scale(1.08) translate(-512 -760)";
 
 export function buildScene(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
@@ -317,12 +316,11 @@ ${room()}
 ${sofa()}
 ${cushion()}
 ${seatDrift()}
-${dogBack()}
+<g transform="${PROUD}">${dogBack()}</g>
 ${frontDrift()}
-${dogFront()}
+<g transform="${PROUD}">${dogFront()}</g>
 ${floorDrift()}
 ${airborne()}
 ${lawTag()}
-${bubble()}
 </svg>`;
 }
